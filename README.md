@@ -1,72 +1,48 @@
-# 🎄 Grand Luxury Interactive 3D Christmas Tree
+# Merry Christmas · Winter Memories
 
-> 一个基于 **React**, **Three.js (R3F)** 和 **AI 手势识别** 的高保真 3D 圣诞树 Web 应用。
+用 Three.js 渲染的粉白粒子圣诞树。首次进入时，光点沿螺旋上行，星尘由下向上成树，最后点亮树顶爱心。相册相框悬挂在树上，可通过手势、鼠标或触屏打开。
 
-这个项目不仅仅是一棵树，它是一个承载记忆的交互式画廊。成百上千个粒子、璀璨的彩灯和悬浮的拍立得照片共同组成了一棵奢华的圣诞树。用户可以通过手势控制树的形态（聚合/散开）和视角旋转，体验电影级的视觉盛宴。
+## 本地运行
 
-![Project Preview](public/preview.png)
-*(注：建议在此处上传一张你的项目运行截图)*
-
-## ✨ 核心特性
-
-* **极致视觉体验**：由 45,000+ 个发光粒子组成的树身，配合动态光晕 (Bloom) 和辉光效果，营造梦幻氛围。
-* **记忆画廊**：照片以“拍立得”风格悬浮在树上，每一张都是一个独立的发光体，支持双面渲染。
-* **AI 手势控制**：无需鼠标，通过摄像头捕捉手势即可控制树的形态（聚合/散开）和视角旋转。
-* **丰富细节**：包含动态闪烁的彩灯、飘落的金银雪花、以及随机分布的圣诞礼物和糖果装饰。
-* **高度可定制**：**支持用户轻松替换为自己的照片，并自由调整照片数量。**
-
-## 🛠️ 技术栈
-
-* **框架**: React 18, Vite
-* **3D 引擎**: React Three Fiber (Three.js)
-* **工具库**: @react-three/drei, Maath
-* **后期处理**: @react-three/postprocessing
-* **AI 视觉**: MediaPipe Tasks Vision (Google)
-
-## 🚀 快速开始
-
-### 1. 环境准备
-确保你的电脑已安装 [Node.js](https://nodejs.org/) (建议 v18 或更高版本)。
-
-### 2. 安装依赖
-在项目根目录下打开终端，运行：```bash npm install
-### 3. 启动项目
+```bash
+npm install
 npm run dev
-### 🖼️ 自定义照片
-### 1. 准备照片
-找到项目目录下的 public/photos/ 文件夹。
+```
 
-顶端大图/封面图：命名为 top.jpg（将显示在树顶的立体五角星上）。
+打开 Vite 输出的本地地址，默认是 `http://localhost:5173`。摄像头需要浏览器授权，并通过 `localhost` 或 HTTPS 访问。右上角的按钮可开关镜像预览，摄像头出错时可重试。MediaPipe 在浏览器内处理画面，首次启用需要下载手势模型。
 
-树身照片：命名为 1.jpg, 2.jpg, 3.jpg ... 依次类推。
+```bash
+npm run build
+npm run preview
+```
 
-建议：使用正方形或 4:3 比例的图片，文件大小不宜过大（建议单张 500kb 以内以保证流畅度）
-### 2. 替换照片
-直接将你自己的照片复制到 public/photos/ 文件夹中，覆盖原有的图片即可。请保持文件名格式不变（1.jpg, 2.jpg 等）。
-### 3. 修改照片数量 (增加或减少)
-如果你放入了更多照片（例如从默认的 31 张增加到 100 张），需要修改代码以通知程序加载它们。
-打开文件：src/App.tsx
-找到大约 第 19 行 的代码：// --- 动态生成照片列表 (top.jpg + 1.jpg 到 31.jpg) ---
-const TOTAL_NUMBERED_PHOTOS = 31; // <--- 修改这个数字！
-### 🖐️ 手势控制说明
-* **本项目内置了 AI 手势识别系统，请站在摄像头前进行操作（屏幕右下角有 DEBUG 按钮可查看摄像头画面）**：
-🖐 张开手掌 (Open Palm)	Disperse (散开)	圣诞树炸裂成漫天飞舞的粒子和照片
-✊ 握紧拳头 (Closed Fist)	Assemble (聚合)	所有元素瞬间聚合成一棵完美的圣诞树
-👋 手掌左右移动	旋转视角	手向左移，树向左转；手向右移，树向右转
-👋 手掌上下移动	俯仰视角	手向上移，视角抬高；手向下移，视角降低
-### ⚙️ 进阶配置
-* **如果你熟悉代码，可以在 src/App.tsx 中的 CONFIG 对象里调整更多视觉参数**：
-  const CONFIG = {
-  colors: { ... }, // 修改树、灯光、边框的颜色
-  counts: {
-    foliage: 15000,   // 修改树叶粒子数量 (配置低可能会卡)
-    ornaments: 300,   // 修改悬挂的照片/拍立得数量
-    lights: 400       // 修改彩灯数量
-  },
-  tree: { height: 22, radius: 9 }, // 修改树的大小
-  // ...
-};
-### 📄 License
-MIT License. Feel free to use and modify for your own holiday celebrations!
-### Merry Christmas! 🎄✨
+## 操作
 
+| 手势 | 效果 |
+| --- | --- |
+| 张开手掌 | 树体和螺旋光带爆散成漂浮的星尘 |
+| 握拳 | 聚合圣诞树。媒体打开时也会关闭媒体 |
+| 单独伸出食指 | 移动屏幕上的指针，让 3D 相框高亮并显示标题 |
+| 拇指与食指捏合 | 相框高亮后，轻捏一次打开照片或视频 |
+
+也可以点击或轻触树上相框、底部缩略图与 Scatter / Gather 按钮。用关闭按钮、点媒体弹层外部或按 Esc 返回。
+
+## 替换照片与视频
+
+1. 把照片和视频封面放到 `public/gallery/`，把视频放到 `public/media/`。推荐为视频提供 H.264 编码的 MP4 文件，以及 JPG、PNG 或 WebP 封面。
+2. 在 `src/data/gallery.ts` 修改对应条目的 `id`、`title`、`description`、`type`、`src` 和 `poster`。用 `asset()` 生成相对于 Vite 部署路径的资源地址。照片的 `src` 和 `poster` 可以指向同一文件。
+
+将 `reference-demo.mp4` 放入 `public/media/` 后，可直接将示例视频条目改为以下配置。Vite 会将 `public/` 下的资源复制到构建输出。
+
+```ts
+{
+  id: 'reference-demo',
+  title: 'A Christmas Memory',
+  description: 'Our Christmas video.',
+  type: 'video',
+  src: asset('media/reference-demo.mp4'),
+  poster: asset('gallery/by-candlelight.webp'),
+}
+```
+
+默认包含三张生成的冬日示例照片，以及一段以蜡烛封面制作的八秒演示视频。原有 `public/photos/` 中的图片也可用 `asset('photos/1.jpg')` 等路径接入。

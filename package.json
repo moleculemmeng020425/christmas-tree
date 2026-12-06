@@ -11,14 +11,10 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.22-rc.20250304",
-    "@react-three/drei": "^9.117.0",
-    "@react-three/fiber": "^8.17.10",
-    "@react-three/postprocessing": "^2.16.3",
-    "maath": "^0.10.8",
+    "gsap": "^3.15.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.169.0",
-    "uuid": "^11.0.3"
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",
