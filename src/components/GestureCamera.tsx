@@ -4,28 +4,34 @@ import visionLoader from '../../node_modules/@mediapipe/tasks-vision/wasm/vision
 import visionWasm from '../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url'
 import scalarLoader from '../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js?url'
 import scalarWasm from '../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm?url'
-import { createHandGestures } from '../gestures/handGestures'
-import type { HandEvent } from '../gestures/handGestures'
+import { createHandGestures, poseLabels } from '../gestures/handGestures'
+import type { HandEvent, HandPose } from '../gestures/handGestures'
 import type { CameraStatus } from '../types'
 
 const modelUrl = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task'
 
 const statusText: Record<CameraStatus, string> = {
-  initializing: 'Camera Initializing',
-  active: 'Camera Active',
-  error: 'Camera Error',
+  initializing: '手势摄像头初始化中',
+  active: '手势识别已开启',
+  error: '摄像头未就绪',
 }
 
 function cameraError(error: unknown) {
   if (error instanceof DOMException) {
-    if (error.name === 'NotAllowedError') return 'Allow camera access in site settings, then retry.'
-    if (error.name === 'NotFoundError') return 'No camera found. You can still interact with the tree by mouse or touch.'
-    if (error.name === 'NotReadableError') return 'The camera is unavailable. Close other apps using it, then retry.'
+    if (error.name === 'NotAllowedError') return '请在浏览器设置中允许摄像头权限后重试。'
+    if (error.name === 'NotFoundError') return '未检测到摄像头，您仍可用鼠标或触屏互动。'
+    if (error.name === 'NotReadableError') return '摄像头被其他应用占用，关闭后可重试。'
   }
-  return error instanceof Error ? error.message : 'Hand tracking could not start.'
+  return error instanceof Error ? error.message : '手势识别启动失败，请使用底部按钮交互。'
 }
 
-export function GestureCamera({ onHand }: { onHand: (event: HandEvent | null) => void }) {
+export function GestureCamera({
+  onHand,
+  activePose = 'neutral',
+}: {
+  onHand: (event: HandEvent | null) => void
+  activePose?: HandPose
+}) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<CameraStatus>('initializing')
   const [detail, setDetail] = useState('')
@@ -79,7 +85,12 @@ export function GestureCamera({ onHand }: { onHand: (event: HandEvent | null) =>
             running = true
             setStatus('active')
           }
-          onHand(gesture.update(result.landmarks[0], result.gestures[0]?.[0], video.videoWidth / video.videoHeight, now))
+          onHand(gesture.update(
+            result.landmarks,
+            result.gestures.map((list) => list?.[0]),
+            video.videoWidth / video.videoHeight,
+            now,
+          ))
         } catch (error) {
           fail(error)
           return
@@ -120,7 +131,7 @@ export function GestureCamera({ onHand }: { onHand: (event: HandEvent | null) =>
         }, {
           baseOptions: { modelAssetBuffer, delegate: 'CPU' },
           runningMode: 'VIDEO',
-          numHands: 1,
+          numHands: 2,
           minHandDetectionConfidence: 0.5,
           minHandPresenceConfidence: 0.5,
           minTrackingConfidence: 0.55,
@@ -142,6 +153,9 @@ export function GestureCamera({ onHand }: { onHand: (event: HandEvent | null) =>
 
   return (
     <aside className="camera-ui" aria-label="Hand tracking camera">
+      {status === 'active' && activePose !== 'neutral' && (
+        <span className="live-pose-pill" aria-live="polite">{poseLabels[activePose]}</span>
+      )}
       <div className={`camera-status camera-status--${status}`} role="status">
         <span className="camera-dot" />{statusText[status]}
       </div>

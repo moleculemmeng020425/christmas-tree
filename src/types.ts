@@ -8,5 +8,6 @@ export interface GalleryItem {
 }
 
 export type CameraStatus = 'initializing' | 'active' | 'error'
-export type TreeMode = 'gathered' | 'scattered'
+export type TreeMode = 'gathered' | 'scattered' | 'heart' | 'star'
+export type ColorTheme = 'rose' | 'gold' | 'aurora' | 'crimson'
 export type ScreenPoint = { x: number; y: number }
