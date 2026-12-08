@@ -1,8 +1,41 @@
 @font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/fonts/bodoni-moda.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/fonts/bodoni-moda-italic.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Pinyon Script';
+  src: url('/fonts/pinyon-script.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/cinzel.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
   font-family: 'Cormorant Garamond';
   src: url('/fonts/cormorant.woff2') format('woff2');
   font-display: swap;
   font-weight: 400;
+  font-style: normal;
 }
 
 @font-face {
@@ -20,9 +53,14 @@
   color-scheme: dark;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
-  --display: 'Cormorant Garamond', Georgia, serif;
+  --display: 'Bodoni Moda', 'Cormorant Garamond', Georgia, serif;
+  --script: 'Pinyon Script', 'Cormorant Garamond', Georgia, serif;
+  --caps: 'Cinzel', 'Bodoni Moda', Georgia, serif;
+  --editorial: 'Cormorant Garamond', Georgia, serif;
+  --cn-serif: 'Noto Serif SC', 'STSong', 'Songti SC', Georgia, serif;
+  --cn-blessing: 'STXingkai', '华文行楷', 'Noto Serif SC', 'STKaiti', 'KaiTi', Georgia, serif;
   --rose: #eeb3ce;
-  --muted: #c1adb9;
+  --muted: #c9b5c2;
   --hairline: #f7c1da32;
 }
 

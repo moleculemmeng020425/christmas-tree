@@ -175,7 +175,7 @@ export function createFrames(tree: THREE.Group, gallery: readonly GalleryItem[])
       const expected = frameWidth / frameHeight
       texture.repeat.set(Math.min(1, expected / aspect), Math.min(1, aspect / expected))
       texture.offset.set((1 - texture.repeat.x) * 0.5, (1 - texture.repeat.y) * 0.5)
-      imageMaterial.color.set('white')
+      imageMaterial.color.set('#b8b0b8')
       imageMaterial.map = texture
       imageMaterial.needsUpdate = true
     })

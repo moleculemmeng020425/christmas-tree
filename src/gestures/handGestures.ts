@@ -17,7 +17,7 @@ export const poseLabels: Record<HandPose, string> = {
   fist: '✊ 握拳',
   point: '☝️ 单指指向',
   pinch: '🤏 捏合打开',
-  heart: '🫶 比心',
+  heart: '🫰 单手C形比心',
   victory: '✌️ 剪刀手',
   thumb_up: '👍 点赞',
   thumb_down: '👎 拇指向下',
@@ -30,20 +30,36 @@ function jointDistance(a: Joint, b: Joint, aspect: number) {
   return Math.hypot((a.x - b.x) * aspect, a.y - b.y, (a.z - b.z) * aspect * 0.35)
 }
 
-function isTwoHandHeart(first: Joint[], second: Joint[], aspect: number) {
-  const palmA = jointDistance(first[0], first[9], aspect)
-  const palmB = jointDistance(second[0], second[9], aspect)
-  const scale = Math.max(0.04, (palmA + palmB) * 0.5)
-  const indexGap = jointDistance(first[8], second[8], aspect)
-  const thumbGap = jointDistance(first[4], second[4], aspect)
-  const avgIndexY = (first[8].y + second[8].y) * 0.5
-  const avgThumbY = (first[4].y + second[4].y) * 0.5
-  const wristSpread = jointDistance(first[0], second[0], aspect)
-  // Index tips meet on top, thumb tips meet below, wrists stay separated to form the two lobes.
-  return indexGap < scale * 1.12
-    && thumbGap < scale * 1.15
-    && avgIndexY < avgThumbY - scale * 0.1
-    && wristSpread > scale * 0.65
+/**
+ * Detects the single-hand C-shape / half-heart gesture:
+ * Index finger arches horizontally across the top, thumb reaches horizontally
+ * below in the same direction with a clear open C-shaped gap between thumb tip
+ * and index tip (distinguished cleanly from tight pinch and vertical pointing).
+ */
+function isSingleHandCHeart(
+  joints: Joint[],
+  aspect: number,
+  palmLength: number,
+  ringExtended: boolean,
+  pinkyExtended: boolean,
+  midExtended: boolean,
+) {
+  const dxIndex = (joints[8].x - joints[5].x) * aspect
+  const dyIndex = joints[8].y - joints[5].y
+  const dxThumb = (joints[4].x - joints[2].x) * aspect
+  const dyGap = joints[4].y - joints[8].y // thumb tip sits below index tip
+  const tipAlignX = Math.abs(joints[8].x - joints[4].x) * aspect
+  const tipGap = jointDistance(joints[4], joints[8], aspect)
+
+  const sameSide = dxIndex * dxThumb > 0
+  const horizontalIndex = Math.abs(dxIndex) > palmLength * 0.4 && Math.abs(dxIndex) > Math.abs(dyIndex) * 0.62
+  const horizontalThumb = Math.abs(dxThumb) > palmLength * 0.2
+  const verticalMouth = dyGap > palmLength * 0.24 && dyGap < palmLength * 1.48
+  const cOpening = tipGap > palmLength * 0.34 && tipGap < palmLength * 1.52 && tipAlignX < palmLength * 0.96
+  const lowerFingersTucked = (!ringExtended && !pinkyExtended)
+    || (midExtended && !pinkyExtended && jointDistance(joints[8], joints[12], aspect) < palmLength * 0.58)
+
+  return sameSide && horizontalIndex && horizontalThumb && verticalMouth && cOpening && lowerFingersTucked
 }
 
 export function createHandGestures() {
@@ -77,16 +93,7 @@ export function createHandGestures() {
       const validHands = (hands ?? []).filter((hand) => hand && hand.length >= 21)
       event.handCount = validHands.length
 
-      if (validHands.length >= 2 && isTwoHandHeart(validHands[0], validHands[1], aspect)) {
-        raw = 'heart'
-        pinching = false
-        const cx = 1 - (validHands[0][9].x + validHands[1][9].x) * 0.5
-        const cy = (validHands[0][9].y + validHands[1][9].y) * 0.5
-        const smooth = panReady ? 0.25 : 1
-        pan.x += (Math.max(0, Math.min(1, cx)) - pan.x) * smooth
-        pan.y += (Math.max(0, Math.min(1, cy)) - pan.y) * smooth
-        panReady = true
-      } else if (validHands.length >= 1) {
+      if (validHands.length >= 1) {
         const joints = validHands[0]
         const category = categories?.[0]
         const distance = (a: number, b: number) => jointDistance(joints[a], joints[b], aspect)
@@ -102,7 +109,6 @@ export function createHandGestures() {
         const pinky = extended(17)
         const width = distance(5, 17)
         const palmLength = Math.max(0.025, distance(0, 9))
-        const thumbExtended = distance(4, 17) > width * 1.18 && distance(4, 2) > palmLength * 0.36
         const allFourCurled = !idx && !mid && !ring && !pinky
         const name = category && category.score > 0.52 ? category.categoryName : ''
 
@@ -112,21 +118,24 @@ export function createHandGestures() {
           || (allFourCurled && joints[4].y > joints[2].y + palmLength * 0.28 && distance(4, 5) > palmLength * 0.44)
         const fist = !thumbUp && !thumbDown
           && (name === 'Closed_Fist' || (allFourCurled && distance(0, 8) < palmLength * 1.17))
-        const iLoveYou = name === 'ILoveYou'
-          || (thumbExtended && idx && !mid && !ring && pinky)
-        const victory = !iLoveYou && (name === 'Victory' || (idx && mid && !ring && !pinky))
-        const pointing = !iLoveYou && !victory
+
+        const cHeart = !fist && !thumbUp && !thumbDown
+          && name !== 'Open_Palm' && name !== 'Victory' && name !== 'Pointing_Up'
+          && isSingleHandCHeart(joints, aspect, palmLength, ring, pinky, mid)
+
+        const victory = !cHeart && (name === 'Victory' || (idx && mid && !ring && !pinky))
+        const pointing = !cHeart && !victory
           && (name === 'Pointing_Up' || (idx && !mid && !ring && !pinky))
 
         const pinchRatio = distance(4, 8) / Math.max(0.025, width, palmLength * 0.72)
         if (pinchRatio > 0.41) pinchArmed = true
-        pinching = !fist && !thumbUp && !thumbDown && pinchRatio < (pinching ? 0.41 : 0.29)
+        pinching = !fist && !thumbUp && !thumbDown && !cHeart && pinchRatio < (pinching ? 0.41 : 0.29)
           && (pointing || stable === 'point' || candidate === 'point' || pinching)
 
         if (thumbDown) raw = 'thumb_down'
         else if (thumbUp) raw = 'thumb_up'
         else if (fist) raw = 'fist'
-        else if (iLoveYou) raw = 'heart'
+        else if (cHeart || name === 'ILoveYou') raw = 'heart'
         else if (pinching) raw = 'pinch'
         else if (victory) raw = 'victory'
         else if (name === 'Open_Palm' || (idx && mid && ring && pinky)) raw = 'palm'

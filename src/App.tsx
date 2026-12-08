@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
+import { AmbientCode } from './components/AmbientCode'
 import { GestureCamera } from './components/GestureCamera'
 import { MediaDialog } from './components/MediaDialog'
 import { gallery } from './data/gallery'
@@ -10,14 +11,14 @@ import { colorThemeConfig } from './scene/particles'
 import type { ColorTheme, ScreenPoint, TreeMode } from './types'
 import './App.css'
 
-type SelectionSource = 'hand' | 'pointer' | 'gallery'
+type SelectionSource = 'hand' | 'pointer'
 
 const themeOrder: ColorTheme[] = ['rose', 'gold', 'aurora', 'crimson']
 
 const modeMessages: Record<TreeMode, string> = {
   gathered: '✦ 圣诞树已聚合 · 点击或指捏圣诞礼物盒开启回忆',
   scattered: '✧ 星云已散开 · 圣诞礼物盒已展开为回忆相框',
-  heart: '♥ 璀璨爱心形态 · 比心手势已触发',
+  heart: '♥ 璀璨爱心形态 · 单手C形比心已触发',
   star: '★ 圣诞许愿星形态 · 剪刀手势已触发',
 }
 
@@ -40,6 +41,7 @@ export default function App() {
   const [theme, setTheme] = useState<ColorTheme>('rose')
   const [activePose, setActivePose] = useState<HandPose>('neutral')
   const [toast, setToast] = useState('')
+  const [burstCount, setBurstCount] = useState(0)
   const [opening, setOpening] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
   const [active, setActive] = useState<number | null>(null)
@@ -101,6 +103,7 @@ export default function App() {
     const nextTheme = themeOrder[(themeOrder.indexOf(themeRef.current) + 1) % themeOrder.length]
     themeRef.current = nextTheme
     setTheme(nextTheme)
+    setBurstCount((n) => n + 1)
     sceneRef.current?.setTheme(nextTheme)
     sceneRef.current?.triggerBurst()
     showToast(`✨ 星光烟花绽放 · 配色切换为「${colorThemeConfig[nextTheme].label}」`)
@@ -250,13 +253,30 @@ export default function App() {
       >
         <div className="frame-label" ref={labelRef} hidden />
         <div className="hand-cursor" ref={aimRef} hidden />
-        {unavailable && <p className="scene-error" role="status">WebGL 暂不可用，您仍可点击下方回忆缩略图查看内容。</p>}
+        {unavailable && <p className="scene-error" role="status">WebGL 暂不可用，请检查浏览器硬件加速设置。</p>}
       </div>
 
+      <AmbientCode
+        mode={mode}
+        theme={theme}
+        burstCount={burstCount}
+        openTitle={open !== null ? gallery[open].title : null}
+      />
+
       <header className="greeting">
-        <span className="greeting-star" aria-hidden="true">✧</span>
-        <h1>Merry <em>Christmas</em></h1>
-        <p>May your nights be bright<br className="desktop-break" /> and your memories warm.</p>
+        <span className="greeting-star" aria-hidden="true">
+          <span>✧</span>
+          <span className="greeting-eyebrow">NOËL · WINTER EDITION</span>
+        </span>
+        <h1>
+          <span className="greeting-word greeting-word--merry">Merry</span>
+          <em className="greeting-word greeting-word--christmas">Christmas</em>
+        </h1>
+        <p className="greeting-sub">May your nights be bright<br className="desktop-break" /> and your memories warm.</p>
+        <div className="blessing-block">
+          <span className="blessing-tag">✦ 圣诞祝福</span>
+          <p className="blessing-line">愿冬夜星尘落满你肩头，平安喜乐，岁岁常欢愉。</p>
+        </div>
       </header>
 
       {toast && (
@@ -269,119 +289,94 @@ export default function App() {
 
       <footer className="lower-ui">
         <section className="gestures" aria-label="手势控制">
-          <button
-            type="button"
-            className="gesture-key"
-            onClick={() => changeMode('gathered')}
-            aria-label="聚合成圣诞树礼物盒"
-            aria-pressed={mode === 'gathered'}
-            disabled={unavailable}
-          >
-            <span className="gesture-symbol" aria-hidden="true">✊</span>
-            <span>
-              <span className="gesture-name">握拳</span>
-              <span className="gesture-action">圣诞树 / 关闭</span>
-            </span>
-          </button>
+          <div className="gesture-grid">
+            <button
+              type="button"
+              className="gesture-key"
+              onClick={() => changeMode('gathered')}
+              aria-label="聚合成圣诞树礼物盒"
+              aria-pressed={mode === 'gathered'}
+              disabled={unavailable}
+            >
+              <span className="gesture-symbol" aria-hidden="true">✊</span>
+              <span>
+                <span className="gesture-name">握拳</span>
+                <span className="gesture-action">圣诞树</span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            className="gesture-key"
-            onClick={() => changeMode('scattered')}
-            aria-label="散开星云并展开相框"
-            aria-pressed={mode === 'scattered'}
-            disabled={unavailable}
-          >
-            <span className="gesture-symbol" aria-hidden="true">🖐️</span>
-            <span>
-              <span className="gesture-name">张开手掌</span>
-              <span className="gesture-action">散开相框</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              className="gesture-key"
+              onClick={() => changeMode('scattered')}
+              aria-label="散开星云并展开相框"
+              aria-pressed={mode === 'scattered'}
+              disabled={unavailable}
+            >
+              <span className="gesture-symbol" aria-hidden="true">🖐️</span>
+              <span>
+                <span className="gesture-name">张掌</span>
+                <span className="gesture-action">散开相框</span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            className="gesture-key"
-            onClick={() => changeMode('heart')}
-            aria-label="变身璀璨爱心"
-            aria-pressed={mode === 'heart'}
-            disabled={unavailable}
-          >
-            <span className="gesture-symbol heart-symbol" aria-hidden="true">♥</span>
-            <span>
-              <span className="gesture-name">比心 🤟🫶</span>
-              <span className="gesture-action">变身爱心</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              className="gesture-key"
+              onClick={() => changeMode('heart')}
+              aria-label="变身璀璨爱心"
+              aria-pressed={mode === 'heart'}
+              disabled={unavailable}
+            >
+              <span className="gesture-symbol heart-symbol" aria-hidden="true">♥</span>
+              <span>
+                <span className="gesture-name">单手C形</span>
+                <span className="gesture-action">变身爱心</span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            className="gesture-key"
-            onClick={() => changeMode('star')}
-            aria-label="变身圣诞许愿星"
-            aria-pressed={mode === 'star'}
-            disabled={unavailable}
-          >
-            <span className="gesture-symbol" aria-hidden="true">✌️</span>
-            <span>
-              <span className="gesture-name">剪刀手</span>
-              <span className="gesture-action">许愿星</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              className="gesture-key"
+              onClick={() => changeMode('star')}
+              aria-label="变身圣诞许愿星"
+              aria-pressed={mode === 'star'}
+              disabled={unavailable}
+            >
+              <span className="gesture-symbol" aria-hidden="true">✌️</span>
+              <span>
+                <span className="gesture-name">剪刀手</span>
+                <span className="gesture-action">许愿星</span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            className="gesture-key"
-            onClick={triggerWish}
-            aria-label="星光烟花与切换配色"
-            disabled={unavailable}
-          >
-            <span className="gesture-symbol" aria-hidden="true">👍</span>
-            <span>
-              <span className="gesture-name">点赞</span>
-              <span className="gesture-action">{colorThemeConfig[theme].label}</span>
-            </span>
-          </button>
+            <button
+              type="button"
+              className="gesture-key"
+              onClick={triggerWish}
+              aria-label="星光烟花与切换配色"
+              disabled={unavailable}
+            >
+              <span className="gesture-symbol" aria-hidden="true">👍</span>
+              <span>
+                <span className="gesture-name">点赞</span>
+                <span className="gesture-action">{colorThemeConfig[theme].label}</span>
+              </span>
+            </button>
 
-          <div className="gesture-key gesture-key--hint">
-            <span className="gesture-symbol" aria-hidden="true">☝️</span>
-            <span>
-              <span className="gesture-name">指向 + 捏合</span>
-              <span className="gesture-action">开启礼物/相框</span>
-            </span>
+            <div className="gesture-key gesture-key--static">
+              <span className="gesture-symbol" aria-hidden="true">👎</span>
+              <span>
+                <span className="gesture-name">倒赞/握拳</span>
+                <span className="gesture-action">关闭弹窗</span>
+              </span>
+            </div>
           </div>
 
-          <div className="gesture-key gesture-key--hint">
-            <span className="gesture-symbol" aria-hidden="true">👎</span>
-            <span>
-              <span className="gesture-name">拇指向下 / 握拳</span>
-              <span className="gesture-action">关闭图片视频</span>
-            </span>
+          <div className="gesture-footnotes" aria-label="手势打开说明">
+            <span>☝️ 指向选中 · 🤏 捏合打开礼物盒或相框</span>
           </div>
         </section>
-
-        <nav className="memory-index" aria-label="回忆列表">
-          <span className="memory-caption" aria-hidden="true">Memories</span>
-          <div className="memory-list">
-            {gallery.map((item, index) => (
-              <button
-                key={item.id}
-                className={`memory-thumb${active === index ? ' is-selected' : ''}`}
-                type="button"
-                aria-label={`打开 ${item.title}${item.type === 'video' ? ' 视频' : ' 图片'}`}
-                title={item.title}
-                onClick={() => openMemory(index)}
-                onFocus={() => { if (openRef.current === null) select(index, 'gallery') }}
-                onBlur={() => select(null, 'gallery')}
-                onPointerEnter={(event) => { if (event.pointerType !== 'touch' && openRef.current === null) select(index, 'gallery') }}
-                onPointerLeave={() => select(null, 'gallery')}
-              >
-                <img src={item.poster} alt="" />
-                {item.type === 'video' && <span className="thumb-play" aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-        </nav>
       </footer>
 
       {open !== null && (
